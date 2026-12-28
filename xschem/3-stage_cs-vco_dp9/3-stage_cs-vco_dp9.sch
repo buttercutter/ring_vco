@@ -849,3 +849,22 @@ sa=0 sb=0 sd=0
 model=pfet_01v8
 spiceprefix=X
 }
+C {code_shown.sym} 1020 -700 0 0 {name=s1 only_toplevel=false value="
+.save v(out) v(buf16_out) v(x1.net3) v(x1.net4) v(x1.net5)
+
+.control
+  alterparam p_sel0 = 1.8
+  alterparam p_sel1 = 0
+  alterparam p_sel2 = 0
+  alterparam p_sel3 = 0
+
+  foreach vc 0.5 0.9 1.5
+    alterparam vcontrol_par = $vc
+    reset
+    save all
+    tran 2p 60n 25n 2p
+    wrdata wave_vc_\{$vc\}.txt v(out) v(buf16_out) v(x1.net3) v(x1.net4) v(x1.net5)
+    destroy $curplot
+  end
+.endc
+"}

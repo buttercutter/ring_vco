@@ -315,9 +315,9 @@ C {iopin.sym} 1390 40 0 0 {name=p3 lab=vss}
 C {opin.sym} 3880 -600 0 0 {name=p4 lab=out}
 C {sky130_fd_pr/pfet_01v8.sym} 880 -1030 0 1 {name=M25
 L=0.18
-W=1
+W=0.42
 nf=1
-mult=3
+mult=30
 ad="'int((nf+1)/2) * W/nf * 0.29'" 
 pd="'2*int((nf+1)/2) * (W/nf + 0.29)'"
 as="'int((nf+2)/2) * W/nf * 0.29'" 
@@ -329,9 +329,9 @@ spiceprefix=X
 }
 C {sky130_fd_pr/nfet_01v8.sym} 840 -130 0 0 {name=M26
 L=0.18
-W=1.0
+W=0.42
 nf=1 
-mult=1
+mult=10
 ad="'int((nf+1)/2) * W/nf * 0.29'" 
 pd="'2*int((nf+1)/2) * (W/nf + 0.29)'"
 as="'int((nf+2)/2) * W/nf * 0.29'" 
@@ -823,7 +823,7 @@ C {lab_wire.sym} 2280 -1030 0 0 {name=l59 sig_type=std_logic lab=pg2}
 C {lab_wire.sym} 2700 -1030 0 0 {name=l60 sig_type=std_logic lab=pg3}
 C {sky130_fd_pr/nfet_01v8.sym} 1050 -130 0 0 {name=M16
 L=0.18
-W=0.6
+W=0.42
 nf=1 
 mult=1
 ad="'int((nf+1)/2) * W/nf * 0.29'" 
@@ -837,7 +837,7 @@ spiceprefix=X
 }
 C {sky130_fd_pr/pfet_01v8.sym} 1060 -1030 0 0 {name=M11
 L=0.18
-W=0.6
+W=0.42
 nf=1
 mult=3
 ad="'int((nf+1)/2) * W/nf * 0.29'" 
@@ -849,20 +849,35 @@ sa=0 sb=0 sd=0
 model=pfet_01v8
 spiceprefix=X
 }
-C {code_shown.sym} 1020 -700 0 0 {name=s1 only_toplevel=false value="
+C {code_shown.sym} 950 -810 0 0 {name=s1 only_toplevel=false value="
 .save v(out) v(buf16_out) v(x1.net3) v(x1.net4) v(x1.net5)
 
 .control
-  alterparam p_sel0 = 1.8
+  alterparam p_sel0 = 0
   alterparam p_sel1 = 0
   alterparam p_sel2 = 0
   alterparam p_sel3 = 0
 
-  foreach vc 0.5 0.9 1.5
+  foreach vc 0.5 0.8 0.9 1.5
     alterparam vcontrol_par = $vc
     reset
-    save all
-    tran 2p 60n 25n 2p
+    *save all
+    save all @m.x1.xm26.msky130_fd_pr__nfet_01v8[id] @m.x1.xm16.msky130_fd_pr__nfet_01v8[id] 
+    
+    *tran 2p 60n 25n 2p
+    tran 10p 500n 50n 10p
+
+    let vmin = minimum(v(out))
+    let vmax = maximum(v(out))
+
+    meas tran t_5cyc TRIG v(out) VAL=0.9 TD=100n RISE=2 TARG v(out) VAL=0.9 TD=100n RISE=7
+    meas tran im26   AVG @m.x1.xm26.msky130_fd_pr__nfet_01v8[id] from=100n to=450n
+    meas tran im16   AVG @m.x1.xm16.msky130_fd_pr__nfet_01v8[id] from=100n to=450n
+    print vmin vmax im26 im16
+    
+    let fvco = 5 / t_5cyc
+    print fvco im26 im16
+    
     wrdata wave_vc_\{$vc\}.txt v(out) v(buf16_out) v(x1.net3) v(x1.net4) v(x1.net5)
     destroy $curplot
   end
